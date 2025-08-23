@@ -293,10 +293,8 @@ class User(Base):
     )
     
     # Relationships
-    # Note: These will be defined when other models are created
-    # properties = relationship("Property", back_populates="owner")
-    # underwriting_analyses = relationship("Underwriting", back_populates="analyst")
-    # alerts = relationship("Alert", back_populates="user")
+    properties = relationship("Property", foreign_keys=[Property.owner_id], back_populates="owner")
+    alerts = relationship("Alert", back_populates="user")
     
     def __init__(self, **kwargs):
         """Initialize user with default values."""

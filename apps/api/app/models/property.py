@@ -463,10 +463,12 @@ class Property(Base):
     )
     
     # Relationships
-    # Note: These will be defined when other models are created
-    # owner = relationship("User", back_populates="properties")
-    # underwriting_analyses = relationship("Underwriting", back_populates="property")
-    # comps = relationship("Comparable", back_populates="subject_property")
+    owner = relationship("User", foreign_keys=[owner_id], back_populates="properties")
+    underwritings = relationship("Underwriting", back_populates="property")
+    comps = relationship("Comparable", foreign_keys=[Comparable.subject_property_id], back_populates="subject_property")
+    valuations = relationship("Valuation", back_populates="property")
+    documents = relationship("Document", back_populates="property")
+    memos = relationship("Memo", back_populates="property")
     
     def __init__(self, **kwargs):
         """Initialize property with default values."""

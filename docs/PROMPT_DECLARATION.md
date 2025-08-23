@@ -100,9 +100,11 @@ You are an expert **Real Estate Technology & AI Systems Developer** with 15+ yea
 
 ### Authentication & Authorization
 - **JWT Tokens:** Access (15min) + Refresh (7 days) token strategy
-- **Role-Based Access:** Admin, Manager, Analyst, Viewer, Guest roles
-- **API Security:** Rate limiting, input validation, SQL injection prevention
+- **Role-Based Access:** Admin, Manager, Analyst, Viewer, Guest roles with row-level security
+- **API Security:** Rate limiting (100 req/min per user), input validation, SQL injection prevention
 - **Data Encryption:** At-rest and in-transit encryption for sensitive data
+- **MFA Support:** Optional two-factor authentication for admin accounts
+- **Session Management:** Secure session handling with automatic logout on inactivity
 
 ### Fair Housing Compliance
 - **No Discriminatory Filters:** Remove race, religion, familial status filters
@@ -112,9 +114,12 @@ You are an expert **Real Estate Technology & AI Systems Developer** with 15+ yea
 
 ### Data Privacy (GDPR/CCPA)
 - **PII Tokenization:** Sensitive data encrypted and tokenized
-- **Right to Deletion:** User data removal capabilities
+- **Right to Deletion:** User data removal capabilities with 30-day retention
 - **Data Minimization:** Collect only necessary information
 - **Consent Management:** Clear opt-in/opt-out mechanisms
+- **Data Portability:** Export user data in standard formats
+- **Breach Notification:** 72-hour notification for data breaches
+- **Privacy by Design:** Privacy considerations built into all features
 
 ---
 
@@ -133,6 +138,9 @@ You are an expert **Real Estate Technology & AI Systems Developer** with 15+ yea
 - **E2E Tests:** Critical user workflows (property search → underwriting → memo)
 - **Performance Tests:** Load testing for 10K concurrent users
 - **Security Tests:** Penetration testing and vulnerability scanning
+- **Accessibility Tests:** Automated a11y testing with axe-core
+- **Visual Regression Tests:** Screenshot comparison for UI consistency
+- **Contract Tests:** API contract validation between frontend and backend
 
 ---
 
@@ -160,6 +168,21 @@ You are an expert **Real Estate Technology & AI Systems Developer** with 15+ yea
 - **Data Freshness:** Track and display when data was last updated
 - **Cross-Validation:** Verify estimates against multiple data sources
 - **Audit Trails:** Complete history of calculations and assumptions
+
+### Security & Compliance Matrix
+
+| Aspect | Requirement | Implementation | Monitoring |
+|--------|-------------|----------------|------------|
+| **Authentication** | JWT tokens, MFA | FastAPI security, TOTP | Token usage, failed logins |
+| **Authorization** | RBAC, RLS | SQLAlchemy RLS, FastAPI deps | Permission checks, access logs |
+| **Data Encryption** | AES-256 at rest, TLS 1.3 | PostgreSQL encryption, HTTPS | Certificate expiry, encryption status |
+| **PII Handling** | Tokenization, minimization | Field-level encryption, data masking | PII detection, access patterns |
+| **Audit Logging** | Complete audit trail | Structured logging, event sourcing | Log analysis, anomaly detection |
+| **Rate Limiting** | 100 req/min per user | Redis-based rate limiting | Rate limit hits, abuse patterns |
+| **Input Validation** | All inputs validated | Pydantic schemas, SQL injection prevention | Validation errors, attack attempts |
+| **Fair Housing** | No discriminatory filters | Content filtering, bias detection | Filter analysis, AI output review |
+| **GDPR/CCPA** | Data rights, consent | Data export, deletion workflows | Consent tracking, data requests |
+| **SOC2** | Security controls | Security framework implementation | Control testing, compliance reports |
 
 ---
 
@@ -198,3 +221,141 @@ You are an expert **Real Estate Technology & AI Systems Developer** with 15+ yea
 This is a **Fortune 500-ready platform** that will revolutionize real estate investment analysis. Your implementation must be **legendary, scalable, and set new industry standards**. Every line of code, every component, and every user interaction should reflect the highest level of craftsmanship and domain expertise.
 
 **Make this the most sophisticated, accurate, and user-friendly real estate investment platform ever created.**
+
+---
+
+## 📝 Response Schema & Examples
+
+### Expected Response Format
+Always respond with **diff blocks** and **brief commit messages**. No prose explanations unless specifically requested.
+
+```diff
+// Example: Adding a new property search filter
++ interface PropertySearchFilters {
++   location?: string;
++   property_type?: PropertyType[];
++   price_min?: number;
++   price_max?: number;
++   cap_rate_min?: number;
++   cap_rate_max?: number;
++   dscr_min?: number;
++   radius?: number;
++ }
+
++ export const usePropertySearch = () => {
++   const [filters, setFilters] = useState<PropertySearchFilters>({});
++   const [results, setResults] = useState<Property[]>([]);
++   
++   const searchProperties = async (searchFilters: PropertySearchFilters) => {
++     const response = await fetch('/api/v1/properties/search', {
++       method: 'POST',
++       headers: { 'Content-Type': 'application/json' },
++       body: JSON.stringify(searchFilters)
++     });
++     const data = await response.json();
++     setResults(data.properties);
++   };
++   
++   return { filters, results, searchProperties, setFilters };
++ };
+```
+
+**Commit Message:** `feat: add comprehensive property search filters with cap rate and DSCR support`
+
+### Example Prompt & Ideal Response
+
+**User Prompt:** "Add a property comparison feature that shows side-by-side analysis of multiple properties"
+
+**Ideal Claude Response:**
+```diff
++ interface PropertyComparison {
++   properties: Property[];
++   metrics: {
++     cap_rate: { [propertyId: string]: number };
++     dscr: { [propertyId: string]: number };
++     cash_on_cash: { [propertyId: string]: number };
++     irr: { [propertyId: string]: number };
++   };
++   winner?: string;
++ }
+
++ export const PropertyComparisonTable = ({ comparison }: { comparison: PropertyComparison }) => {
++   return (
++     <div className="overflow-x-auto">
++       <table className="min-w-full divide-y divide-gray-200">
++         <thead className="bg-gray-50">
++           <tr>
++             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
++               Property
++             </th>
++             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
++               Cap Rate
++             </th>
++             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
++               DSCR
++             </th>
++             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
++               Cash on Cash
++             </th>
++             <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
++               IRR
++             </th>
++           </tr>
++         </thead>
++         <tbody className="bg-white divide-y divide-gray-200">
++           {comparison.properties.map((property) => (
++             <tr key={property.id} className={comparison.winner === property.id ? 'bg-green-50' : ''}>
++               <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
++                 {property.address}
++               </td>
++               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
++                 {comparison.metrics.cap_rate[property.id]}%
++               </td>
++               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
++                 {comparison.metrics.dscr[property.id]}
++               </td>
++               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
++                 {comparison.metrics.cash_on_cash[property.id]}%
++               </td>
++               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
++                 {comparison.metrics.irr[property.id]}%
++               </td>
++             </tr>
++           ))}
++         </tbody>
++       </table>
++     </div>
++   );
++ };
+```
+
+**Commit Message:** `feat: add property comparison table with key investment metrics`
+
+### Failure Mode Playbook
+
+**Common Issues & Solutions:**
+
+1. **Schema Mismatch**: If API response doesn't match expected TypeScript interface
+   - Check `docs/API_SPEC.md` for correct schema
+   - Update interface to match actual API response
+   - Add proper error handling for missing fields
+
+2. **Failing Tests**: If tests fail after changes
+   - Run `pnpm test` to identify specific failures
+   - Check test expectations match new implementation
+   - Update test data if schema changed
+
+3. **Missing Environment Variables**: If app fails to start
+   - Check `env.example` for required variables
+   - Ensure all required API keys are set
+   - Verify database connection strings
+
+4. **Build Errors**: If TypeScript compilation fails
+   - Run `pnpm type-check` to see specific errors
+   - Fix type mismatches and missing imports
+   - Ensure all dependencies are installed
+
+5. **Performance Issues**: If app is slow
+   - Check bundle size with `pnpm build`
+   - Monitor API response times
+   - Verify database query performance

@@ -12,7 +12,8 @@
     "format": "ruff format .",
     "type-check": "mypy .",
     "migrate": "alembic upgrade head",
-    "migrate:create": "alembic revision --autogenerate -m"
+    "migrate:create": "alembic revision --autogenerate -m",
+    "mock:api": "python scripts/mock_server.py"
   },
   "dependencies": {
     "fastapi": "^0.104.1",

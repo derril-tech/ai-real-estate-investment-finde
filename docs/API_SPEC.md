@@ -314,6 +314,139 @@ Get comprehensive market analysis.
 }
 ```
 
+## 🔍 Comparables API
+
+### GET /api/v1/comps/{property_id}/comps
+Get comparable properties for AVM analysis.
+
+**Query Parameters:**
+- `comp_type` (enum, optional): Type of comparables (sale, rental, listing, off_market)
+- `limit` (integer, optional): Maximum number of comparables (default: 10, max: 50)
+
+**Response:**
+```json
+{
+  "comparables": [
+    {
+      "id": "comp-uuid-1",
+      "subject_property_id": "550e8400-e29b-41d4-a716-446655440000",
+      "comp_address": "125 Main St, Austin, TX 78701",
+      "comp_type": "sale",
+      "sale_price": 245000.00,
+      "sale_date": "2023-10-15T00:00:00Z",
+      "square_feet": 1850,
+      "bedrooms": 3,
+      "bathrooms": 2.0,
+      "distance_meters": 150.0,
+      "similarity_score": 95.2,
+      "adjustments": {
+        "size": 5000,
+        "bedrooms": 0,
+        "bathrooms": 0,
+        "year_built": -2000
+      },
+      "adjusted_price": 248000.00,
+      "confidence_score": 87.5,
+      "evidence": {
+        "data_source": "MLS",
+        "verification_status": "verified",
+        "last_updated": "2023-12-01T10:30:00Z"
+      }
+    }
+  ],
+  "total": 8,
+  "property_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+### POST /api/v1/comps/{property_id}/comps
+Find and analyze comparables for a property.
+
+**Request:**
+```json
+{
+  "search_radius_miles": 1.0,
+  "max_comparables": 10,
+  "property_types": ["single_family", "condo"],
+  "sold_within_months": 12,
+  "similar_sqft_tolerance": 0.2,
+  "min_similarity_score": 70.0,
+  "include_adjustments": true
+}
+```
+
+**Response:**
+```json
+{
+  "comparables": [
+    {
+      "id": "comp-uuid-1",
+      "comp_address": "125 Main St, Austin, TX 78701",
+      "sale_price": 245000.00,
+      "adjusted_price": 248000.00,
+      "similarity_score": 95.2,
+      "confidence_score": 87.5,
+      "adjustments": {
+        "total_adjustment": 3000,
+        "adjustment_details": {
+          "size_adjustment": 5000,
+          "condition_adjustment": -2000
+        }
+      }
+    }
+  ],
+  "analysis_summary": {
+    "estimated_value": 247500.00,
+    "confidence_band": {
+      "low": 235000.00,
+      "high": 260000.00
+    },
+    "methodology": "Sales comparison approach with AI adjustments"
+  }
+}
+```
+
+### POST /api/v1/comps/{comp_id}/adjustments
+Calculate adjustments for a comparable against its subject property.
+
+**Response:**
+```json
+{
+  "comparable_id": "comp-uuid-1",
+  "subject_property_id": "550e8400-e29b-41d4-a716-446655440000",
+  "adjustments": {
+    "size": {
+      "subject_sqft": 2000,
+      "comp_sqft": 1850,
+      "difference": 150,
+      "adjustment_amount": 5000,
+      "adjustment_per_sqft": 33.33
+    },
+    "bedrooms": {
+      "subject_beds": 3,
+      "comp_beds": 3,
+      "difference": 0,
+      "adjustment_amount": 0
+    },
+    "bathrooms": {
+      "subject_baths": 2.5,
+      "comp_baths": 2.0,
+      "difference": 0.5,
+      "adjustment_amount": 2500
+    },
+    "year_built": {
+      "subject_year": 2010,
+      "comp_year": 2005,
+      "difference": 5,
+      "adjustment_amount": -2000
+    }
+  },
+  "total_adjustment": 5500,
+  "adjusted_price": 250500.00,
+  "original_price": 245000.00
+}
+```
+
 ## 💰 Underwriting API
 
 ### POST /api/v1/underwriting/analyze
@@ -473,13 +606,70 @@ Get underwriting analysis history for a property.
 
 ## 📄 Documents API
 
-### POST /api/v1/documents/upload
-Upload and process documents (T12, rent rolls, OMs, inspection reports).
+### POST /api/v1/documents/ingest
+Ingest and process documents for AI-powered extraction.
 
 **Request:** Multipart form data
-- `file`: Document file
-- `property_id`: Associated property UUID
-- `document_type`: t12, rent_roll, om, inspection, other
+- `property_id` (string): Associated property UUID
+- `document_type` (enum): t12, rent_roll, om, inspection, appraisal, survey, title, lease, contract, financial, market_report, other
+- `file` (file): Document file to upload
+- `title` (string, optional): Document title
+- `description` (string, optional): Document description
+
+**Response:**
+```json
+{
+  "document": {
+    "id": "document-uuid-789",
+    "property_id": "550e8400-e29b-41d4-a716-446655440000",
+    "document_type": "t12",
+    "title": "Q4 2023 T12 Statement",
+    "filename": "property_t12.pdf",
+    "file_size": 1048576,
+    "url": "https://storage.example.com/documents/...",
+    "status": "processing",
+    "created_at": "2023-12-01T11:00:00Z"
+  },
+  "processing_status": "started",
+  "extracted_data": null,
+  "message": "Document uploaded and processing started"
+}
+```
+
+### GET /api/v1/documents/{property_id}/documents
+Get documents for a specific property.
+
+**Query Parameters:**
+- `document_type` (enum, optional): Filter by document type
+- `status` (enum, optional): Filter by processing status (uploaded, processing, processed, failed, expired)
+- `limit` (integer, optional): Maximum number of documents (default: 20, max: 100)
+
+**Response:**
+```json
+{
+  "documents": [
+    {
+      "id": "document-uuid-789",
+      "document_type": "t12",
+      "title": "Q4 2023 T12 Statement",
+      "filename": "property_t12.pdf",
+      "status": "processed",
+      "confidence_scores": {
+        "overall": 0.87,
+        "extraction": 0.85,
+        "completeness": 0.89
+      },
+      "created_at": "2023-12-01T11:00:00Z",
+      "processing_completed_at": "2023-12-01T11:05:32Z"
+    }
+  ],
+  "total": 5,
+  "property_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+### GET /api/v1/documents/documents/{document_id}
+Get specific document details.
 
 **Response:**
 ```json
@@ -487,60 +677,139 @@ Upload and process documents (T12, rent rolls, OMs, inspection reports).
   "id": "document-uuid-789",
   "property_id": "550e8400-e29b-41d4-a716-446655440000",
   "document_type": "t12",
+  "title": "Q4 2023 T12 Statement",
   "filename": "property_t12.pdf",
   "file_size": 1048576,
-  "upload_url": "https://storage.example.com/documents/...",
-  "status": "processing",
-  "created_at": "2023-12-01T11:00:00Z"
+  "url": "https://storage.example.com/documents/...",
+  "status": "processed",
+  "structured_data": {
+    "gross_revenue": 216000.00,
+    "operating_expenses": 54000.00,
+    "net_operating_income": 162000.00,
+    "vacancy_rate": 0.05,
+    "expense_ratio": 0.25,
+    "period": "2023-Q4"
+  },
+  "kpis": {
+    "noi": 162000.00,
+    "expense_ratio": 0.25,
+    "vacancy_rate": 0.05,
+    "gross_rent_multiplier": 8.5
+  },
+  "anomalies": [
+    {
+      "type": "unusual_value",
+      "field": "vacancy_rate",
+      "severity": "medium",
+      "description": "High vacancy rate detected"
+    }
+  ],
+  "citations": [
+    {
+      "type": "source_document",
+      "source": "Uploaded Document",
+      "reference": "Document ID: document-uuid-789",
+      "confidence": 0.85
+    }
+  ],
+  "confidence_scores": {
+    "overall": 0.87,
+    "extraction": 0.85,
+    "completeness": 0.89
+  }
 }
 ```
 
-### GET /api/v1/documents/{document_id}/analysis
-Get document analysis results with line-level citations.
+### GET /api/v1/documents/documents/{document_id}/extracted-data
+Get extracted data from a processed document.
 
 **Response:**
 ```json
 {
   "document_id": "document-uuid-789",
-  "analysis_status": "completed",
+  "document_type": "t12",
   "extracted_data": {
-    "gross_income": 216000.00,
+    "gross_revenue": 216000.00,
     "operating_expenses": 54000.00,
     "net_operating_income": 162000.00,
-    "occupancy_rate": 95.0
+    "vacancy_rate": 0.05,
+    "expense_ratio": 0.25,
+    "period": "2023-Q4",
+    "extraction_confidence": 0.85
   },
+  "confidence_scores": {
+    "overall": 0.87,
+    "extraction": 0.85,
+    "completeness": 0.89
+  }
+}
+```
+
+### GET /api/v1/documents/documents/{document_id}/kpis
+Get KPIs extracted from a document.
+
+**Response:**
+```json
+{
+  "document_id": "document-uuid-789",
+  "document_type": "t12",
+  "kpis": {
+    "noi": 162000.00,
+    "expense_ratio": 0.25,
+    "vacancy_rate": 0.05,
+    "gross_rent_multiplier": 8.5
+  },
+  "confidence": 0.87
+}
+```
+
+### GET /api/v1/documents/documents/{document_id}/anomalies
+Get anomalies detected in a document.
+
+**Response:**
+```json
+{
+  "document_id": "document-uuid-789",
   "anomalies": [
     {
-      "type": "expense_spike",
-      "description": "Maintenance expenses 40% above market average",
-      "line_reference": "Page 2, Line 15",
-      "confidence": 0.85
+      "type": "unusual_value",
+      "field": "vacancy_rate",
+      "severity": "medium",
+      "description": "High vacancy rate detected"
+    },
+    {
+      "type": "missing_data",
+      "field": "net_operating_income",
+      "severity": "high",
+      "description": "Missing NOI data"
     }
   ],
-  "citations": [
-    {
-      "field": "gross_income",
-      "page": 1,
-      "line": 8,
-      "text": "Total Rental Income: $216,000"
-    }
-  ]
+  "total_anomalies": 2
 }
 ```
 
 ## 📝 Memos API
 
-### POST /api/v1/memos/generate
-Generate investment committee memo with citations.
+### POST /api/v1/memos/{property_id}
+Generate an Investment Committee memo for a property.
 
 **Request:**
 ```json
 {
-  "property_id": "550e8400-e29b-41d4-a716-446655440000",
+  "title": "Investment Analysis - 123 Main St",
+  "template_name": "standard_ic_memo",
+  "include_sections": [
+    "executive_summary",
+    "property_overview", 
+    "market_analysis",
+    "financial_analysis",
+    "comparable_analysis",
+    "risk_assessment",
+    "recommendation"
+  ],
+  "custom_instructions": "Focus on cash flow stability and market growth potential",
   "underwriting_id": "underwriting-uuid-123",
-  "memo_template": "standard",
-  "include_sections": ["executive_summary", "property_overview", "financial_analysis", "risks", "recommendation"],
-  "custom_notes": "Focus on cash flow stability"
+  "auto_generate": true
 }
 ```
 
@@ -549,29 +818,178 @@ Generate investment committee memo with citations.
 {
   "id": "memo-uuid-456",
   "property_id": "550e8400-e29b-41d4-a716-446655440000",
+  "title": "Investment Analysis - 123 Main St",
   "version": 1,
   "status": "draft",
-  "sections": {
+  "sections_json": {
     "executive_summary": {
-      "content": "This investment opportunity presents...",
-      "citations": ["underwriting-uuid-123", "comp-analysis-789"]
+      "content": "This investment opportunity presents a compelling case for acquisition...",
+      "updated_at": "2023-12-01T12:00:00Z"
+    },
+    "financial_analysis": {
+      "content": "The property demonstrates strong financial metrics with a cap rate of 8.5%...",
+      "updated_at": "2023-12-01T12:00:00Z"
     },
     "recommendation": {
-      "decision": "approve",
-      "confidence": "high",
-      "key_factors": ["Strong cash flow", "Below market purchase price"]
+      "content": "RECOMMEND APPROVAL - This property meets all investment criteria...",
+      "updated_at": "2023-12-01T12:00:00Z"
     }
   },
+  "key_metrics": {
+    "cap_rate": 8.5,
+    "cash_on_cash": 12.3,
+    "dscr": 1.45,
+    "investment_score": 87.2
+  },
+  "citations_json": [
+    {
+      "type": "comparable",
+      "source": "MLS",
+      "reference": "125 Main St Sale",
+      "value": 245000.00,
+      "date": "2023-10-15"
+    },
+    {
+      "type": "underwriting",
+      "source": "AI Analysis",
+      "reference": "underwriting-uuid-123",
+      "confidence": 0.87
+    }
+  ],
   "pdf_url": null,
+  "ai_generated": true,
   "created_at": "2023-12-01T12:00:00Z"
 }
 ```
 
-### GET /api/v1/memos/{memo_id}
-Get memo by ID with all sections and citations.
+### GET /api/v1/memos/{property_id}/memos
+Get memos for a specific property.
 
-### POST /api/v1/memos/{memo_id}/export
-Export memo to PDF or other formats.
+**Query Parameters:**
+- `status` (enum, optional): Filter by memo status (draft, in_review, approved, rejected, published)
+- `limit` (integer, optional): Maximum number of memos (default: 10, max: 50)
+
+**Response:**
+```json
+{
+  "memos": [
+    {
+      "id": "memo-uuid-456",
+      "title": "Investment Analysis - 123 Main St",
+      "status": "approved",
+      "version": 2,
+      "recommendation": "approve",
+      "key_metrics": {
+        "cap_rate": 8.5,
+        "investment_score": 87.2
+      },
+      "created_at": "2023-12-01T12:00:00Z",
+      "approved_at": "2023-12-02T14:30:00Z"
+    }
+  ],
+  "total": 3,
+  "property_id": "550e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+### GET /api/v1/memos/memos/{memo_id}
+Get a specific memo by ID.
+
+**Response:**
+```json
+{
+  "id": "memo-uuid-456",
+  "property_id": "550e8400-e29b-41d4-a716-446655440000",
+  "title": "Investment Analysis - 123 Main St",
+  "version": 2,
+  "status": "approved",
+  "sections_json": {
+    "executive_summary": {
+      "content": "This investment opportunity presents...",
+      "updated_at": "2023-12-01T12:00:00Z"
+    },
+    "recommendation": {
+      "content": "RECOMMEND APPROVAL...",
+      "updated_at": "2023-12-01T12:00:00Z"
+    }
+  },
+  "executive_summary": "This investment opportunity presents a compelling case...",
+  "investment_thesis": "The property offers strong fundamentals...",
+  "recommendation": "approve",
+  "citations_json": [
+    {
+      "type": "comparable",
+      "source": "MLS",
+      "reference": "125 Main St Sale",
+      "confidence": 0.85
+    }
+  ],
+  "pdf_url": "https://storage.example.com/memos/memo-456.pdf",
+  "is_approved": true,
+  "is_published": false,
+  "has_pdf": true,
+  "created_at": "2023-12-01T12:00:00Z",
+  "approved_at": "2023-12-02T14:30:00Z"
+}
+```
+
+### POST /api/v1/memos/memos/{memo_id}/export
+Export memo to various formats.
+
+**Query Parameters:**
+- `format` (string): Export format (pdf, docx, html) - default: pdf
+
+**Response:**
+```json
+{
+  "memo_id": "memo-uuid-456",
+  "format": "pdf",
+  "export_url": "https://storage.example.com/exports/memo-456.pdf",
+  "file_size": 2048576,
+  "expires_at": "2023-12-08T12:00:00Z",
+  "status": "completed"
+}
+```
+
+### GET /api/v1/memos/memos/{memo_id}/sections/{section}
+Get a specific section of a memo.
+
+**Response:**
+```json
+{
+  "memo_id": "memo-uuid-456",
+  "section": "executive_summary",
+  "content": "This investment opportunity presents a compelling case for acquisition...",
+  "updated_at": "2023-12-01T12:00:00Z",
+  "citations": [
+    {
+      "type": "underwriting",
+      "reference": "Cap rate: 8.5%",
+      "source": "underwriting-uuid-123"
+    }
+  ]
+}
+```
+
+### POST /api/v1/memos/memos/{memo_id}/review
+Review and approve/reject a memo.
+
+**Request:**
+```json
+{
+  "approved": true,
+  "review_notes": "Excellent analysis. Recommend proceeding with acquisition."
+}
+```
+
+**Response:**
+```json
+{
+  "message": "Memo approved successfully",
+  "status": "approved",
+  "reviewed_at": "2023-12-02T14:30:00Z"
+}
+```
 
 ## 🔔 Alerts API
 

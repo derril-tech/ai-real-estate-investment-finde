@@ -12,14 +12,14 @@
     "packages/lib"
   ],
   "scripts": {
-    "dev": "concurrently \"npm run dev:web\" \"npm run dev:api\"",
-    "dev:web": "npm run dev --workspace=apps/web",
-    "dev:api": "npm run dev --workspace=apps/api",
-    "build": "npm run build --workspaces",
-    "test": "npm run test --workspaces",
-    "lint": "npm run lint --workspaces",
-    "format": "npm run format --workspaces",
-    "type-check": "npm run type-check --workspaces"
+    "dev": "concurrently \"pnpm run dev:web\" \"pnpm run dev:api\"",
+    "dev:web": "pnpm run dev --filter=apps/web",
+    "dev:api": "pnpm run dev --filter=apps/api",
+    "build": "pnpm run build --recursive",
+    "test": "pnpm run test --recursive",
+    "lint": "pnpm run lint --recursive",
+    "format": "pnpm run format --recursive",
+    "type-check": "pnpm run type-check --recursive"
   },
   "devDependencies": {
     "concurrently": "^8.2.2",

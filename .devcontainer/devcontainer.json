@@ -1,0 +1,52 @@
+{
+    "name": "AI Real Estate Investment Finder",
+    "image": "mcr.microsoft.com/devcontainers/universal:2",
+    "features": {
+        "ghcr.io/devcontainers/features/node:1": {
+            "version": "18"
+        },
+        "ghcr.io/devcontainers/features/python:1": {
+            "version": "3.11"
+        },
+        "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.vscode-pylance",
+                "ms-vscode.vscode-typescript-next",
+                "bradlc.vscode-tailwindcss",
+                "esbenp.prettier-vscode",
+                "ms-vscode.vscode-json"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "/usr/local/bin/python",
+                "python.linting.enabled": true,
+                "python.linting.pylintEnabled": true,
+                "typescript.preferences.includePackageJsonAutoImports": "on"
+            }
+        }
+    },
+    "postCreateCommand": "npm install -g pnpm && pnpm install && pnpm run dev",
+    "forwardPorts": [
+        3000,
+        8000,
+        5432
+    ],
+    "portsAttributes": {
+        "3000": {
+            "label": "Frontend (Next.js)",
+            "onAutoForward": "notify"
+        },
+        "8000": {
+            "label": "Backend (FastAPI)",
+            "onAutoForward": "notify"
+        },
+        "5432": {
+            "label": "Database (PostgreSQL)",
+            "onAutoForward": "silent"
+        }
+    },
+    "remoteUser": "vscode"
+}
